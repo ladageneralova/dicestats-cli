@@ -1,0 +1,17 @@
+[project]
+name = "dicestats-cli"
+version = "0.1.0"
+description = "Seeded dice roller with an ASCII histogram"
+authors = [{ name = "Liam Parker" }]
+requires-python = ">=3.10"
+
+[project.scripts]
+dicestats = "dicestats.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["dicestats"]
+package-dir = {"" = "src"}
