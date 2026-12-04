@@ -1,4 +1,4 @@
-"""Dice expression parsing and seeded rolling helpers."""
+"""Dice expression parsing, seeded rolling, and histogram rendering."""
 
 import random
 import re
@@ -32,3 +32,24 @@ def roll_many(expression, rolls, seed=None):
     rng = random.Random(seed)
     totals = [roll_once(count, sides, rng) for _ in range(rolls)]
     return count, sides, totals
+
+
+def tally(totals):
+    """Count how often each total appears, sorted by total value."""
+    counts = {}
+    for value in totals:
+        counts[value] = counts.get(value, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def histogram(counts, width=40):
+    """Render a text histogram, including totals that never came up."""
+    if not counts:
+        return ""
+    peak = max(counts.values())
+    lines = []
+    for value in range(min(counts), max(counts) + 1):
+        hits = counts.get(value, 0)
+        bar = "#" * round(hits / peak * width) if peak else ""
+        lines.append(f"{value:>3} | {bar} {hits}")
+    return "\n".join(lines)
