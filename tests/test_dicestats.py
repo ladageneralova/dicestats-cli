@@ -1,11 +1,15 @@
 """Tests for the dicestats package."""
 
+import io
+import json
 import sys
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from dicestats.cli import main
 from dicestats.rolls import DiceError, histogram, parse_dice, roll_many, tally
 
 
@@ -71,6 +75,37 @@ class HistogramTest(unittest.TestCase):
     def test_peak_value_gets_longest_bar(self):
         lines = histogram({3: 1, 4: 4}).splitlines()
         self.assertGreater(lines[1].count("#"), lines[0].count("#"))
+
+
+class CliTest(unittest.TestCase):
+    def run_cli(self, argv):
+        buffer = io.StringIO()
+        with redirect_stdout(buffer):
+            code = main(argv)
+        return code, buffer.getvalue()
+
+    def test_default_run_prints_histogram(self):
+        code, output = self.run_cli(["3d6", "--rolls", "100", "--seed", "7"])
+        self.assertEqual(code, 0)
+        self.assertIn("3d6 x100", output)
+        self.assertIn("|", output)
+
+    def test_json_flag_prints_tallies(self):
+        code, output = self.run_cli(["2d6", "--rolls", "50", "--seed", "1", "--json"])
+        payload = json.loads(output)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["dice"], "2d6")
+        self.assertEqual(sum(payload["counts"].values()), 50)
+
+    def test_bad_expression_exits_two(self):
+        with self.assertRaises(SystemExit) as caught:
+            self.run_cli(["3x6"])
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_zero_rolls_exits_two(self):
+        with self.assertRaises(SystemExit) as caught:
+            self.run_cli(["3d6", "--rolls", "0"])
+        self.assertEqual(caught.exception.code, 2)
 
 
 if __name__ == "__main__":
